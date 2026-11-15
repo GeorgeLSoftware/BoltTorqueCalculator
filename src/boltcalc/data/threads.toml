@@ -8,13 +8,13 @@
 nominal_diameter_mm = 2.0
 pitch_mm = 0.4
 pitch_diameter_mm = 1.740
-stress_area_mm2 = 
+stress_area_mm2 = 2.073
 
 [threads."M2.5"]
-nominal_diameter_mm = 2.5 
+nominal_diameter_mm = 2.5
 pitch_mm = 0.45
-pitch_diameter_mm = 2.208 
-stress_area_mm2 = 
+pitch_diameter_mm = 2.208
+stress_area_mm2 = 3.39
 
 [threads.M3]
 nominal_diameter_mm = 3.0
