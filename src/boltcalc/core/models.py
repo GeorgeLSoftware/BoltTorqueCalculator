@@ -158,11 +158,16 @@ class JointInput:
     
     nut_factor can be either a K range from the dropdown or
     FrictionInputs from the Custom option. calculate.py works
-    out which one was selected.
+    out which one was selected. user_thread_friction is the optional
+    u_th for a dropdown K value, it can't be combined with FrictionInputs
+    and without it calculate.py can't calculate torsional shear or
+    von mises stress.
     """
     bolt: Bolt
     torque_nm: float
     nut_factor: Range | FrictionInputs
+    #u_th, unitless, optional - only used with dropdown K
+    user_thread_friction: float | None = None
 
     def __post_init__(self) -> None:
         # Validate values
@@ -170,6 +175,20 @@ class JointInput:
 
         if isinstance(self.nut_factor, Range):
             _require_positive("nut_factor.low", self.nut_factor.low)
+
+        if self.user_thread_friction is not None:
+            _require_positive("user_thread_friction", self.user_thread_friction)
+
+        if self.user_thread_friction is not None and isinstance(
+            self.nut_factor,
+            FrictionInputs,
+        ):
+            raise ValueError(
+                f"user_thread_friction ({self.user_thread_friction}) "
+                "cannot be used with Custom K, which already includes "
+                f"a thread friction ({self.nut_factor.thread_friction}). "
+                "Leave user_thread_friction empty."
+            )
 
 
 @dataclass(frozen=True)
