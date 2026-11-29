@@ -8,6 +8,7 @@ from boltcalc.core.models import (
     JointInput,
     Material,
     Range,
+    Result,
     Thread,
 )
 
@@ -89,7 +90,7 @@ def test_user_thread_friction_negative_rejected():
 
 def test_user_thread_friction_with_friction_inputs_rejected():
     """Check giving user_thread_friction with Custom K from FrictionInputs
-    raises a ValueError, because u_th would be given twice.
+    raises a ValueError, because μ_th would be given twice.
     """
     bolt = _make_bolt()
 
@@ -98,9 +99,69 @@ def test_user_thread_friction_with_friction_inputs_rejected():
             bolt=bolt,
             torque_nm=50.0,
             nut_factor=FrictionInputs(
-                thread_friction=0.15,
-                bearing_friction=0.15,
+                thread_friction=Range(low=0.1, high=0.2),
+                bearing_friction=Range(low=0.15, high=0.2),
                 bearing_diameter_m=13e-3,
             ),
             user_thread_friction=0.15,
+        )
+
+
+def test_result_stores_tensile_utilisation():
+    """Check tensile_utilisation is stored properly on Result."""
+    result = Result(
+        k=Range(low=0.15, high=0.25),
+        preload_n=Range(low=20000.0, high=33333.0),
+        tensile_stress_pa=Range(low=450e6, high=500e6),
+        tensile_utilisation=Range(low=0.6, high=0.9),
+    )
+
+    assert result.tensile_utilisation == Range(low=0.6, high=0.9)
+
+
+def test_result_von_mises_utilisation_defaults_to_none():
+    """Check that von_mises_utilisation defaults to None on Result"""
+    result = Result(
+        k=Range(low=0.15, high=0.25),
+        preload_n=Range(low=20000.0, high=33333.0),
+        tensile_stress_pa=Range(low=345e6, high=450e6),
+        tensile_utilisation=Range(low=0.6, high=0.9),
+    )
+
+    assert result.von_mises_utilisation is None
+
+
+def test_friction_inputs_store_ranges():
+    """Check FrictionInputs stores ranges for thread and bearing friction"""
+    friction = FrictionInputs(
+        thread_friction=Range(low=0.10, high=0.16),
+        bearing_friction=Range(low=0.12, high=0.18),
+        bearing_diameter_m=13e-3,
+    )
+
+    assert friction.thread_friction == Range(low=0.10, high=0.16)
+    assert friction.bearing_friction == Range(low=0.12, high=0.18)
+
+
+def test_friction_inputs_zero_thread_friction_rejected():
+    """Check FrictionInputs rejects a thread friction range that starts at zero"""
+    zero_range = Range(low=0.0, high=0.15)
+
+    with pytest.raises(ValueError, match="thread_friction"):
+        FrictionInputs(
+            thread_friction=zero_range,
+            bearing_friction=Range(low=0.10, high=0.20),
+            bearing_diameter_m=13e-3,
+        )
+
+
+def test_friction_inputs_zero_bearing_friction_rejected():
+    """Check FrictionInputs rejects a bearing friction range that starts at zero"""
+    zero_range = Range(low=0.0, high=0.15)
+
+    with pytest.raises(ValueError, match="bearing_friction"):
+        FrictionInputs(
+            thread_friction=Range(low=0.10, high=0.20),
+            bearing_friction=zero_range,
+            bearing_diameter_m=13e-3,
         )

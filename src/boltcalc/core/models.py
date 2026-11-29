@@ -44,19 +44,19 @@ class Range:
 class FrictionInputs:
     """User values for the 'Custom K Value' option.
     
-    The core turns these values into a K value using the torque equation.
+    The core turns these values into a low/high K value using the torque equation.
     P and d2 are supplied from the Thread so are not repeated here
     to avoid duplication.
     """
 
-    thread_friction: float     # mu_th Thread friction coefficient (unitless)
-    bearing_friction: float    # mu_b Bearing friction coefficient (unitless)
+    thread_friction: Range     # μ_th Thread friction coefficient (min/max unitless)
+    bearing_friction: Range    # μ_b Bearing friction coefficient (min/max unitless)
     bearing_diameter_m: float  # D_b Effective under-head diameter (m)
 
     def __post_init__(self) -> None:
         # Validate that all values are positive
-        _require_positive("thread_friction", self.thread_friction)
-        _require_positive("bearing_friction", self.bearing_friction)
+        _require_positive("thread_friction", self.thread_friction.low)
+        _require_positive("bearing_friction", self.bearing_friction.low)
         _require_positive("bearing_diameter_m", self.bearing_diameter_m)
 
 
@@ -159,14 +159,14 @@ class JointInput:
     nut_factor can be either a K range from the dropdown or
     FrictionInputs from the Custom option. calculate.py works
     out which one was selected. user_thread_friction is the optional
-    u_th for a dropdown K value, it can't be combined with FrictionInputs
+    μ_th for a dropdown K value, it can't be combined with FrictionInputs
     and without it calculate.py can't calculate torsional shear or
     von mises stress.
     """
     bolt: Bolt
     torque_nm: float
     nut_factor: Range | FrictionInputs
-    #u_th, unitless, optional - only used with dropdown K
+    # μ_th, unitless, optional - only used with dropdown K
     user_thread_friction: float | None = None
 
     def __post_init__(self) -> None:
@@ -200,13 +200,14 @@ class Result:
     therefore preload_n.low comes from K.high and vice versa.
     
     torsional_shear_pa and von_mises_pa are None when they cannot
-    be worked out
+    be worked out. von_mises_utilisation is None whenever von_mises_pa is.
     """
 
     k: Range
     preload_n: Range
     tensile_stress_pa: Range
-    proof_utilisation: Range
+    tensile_utilisation: Range
     warnings: tuple[str, ...] = ()
     torsional_shear_pa: Range | None = None
     von_mises_pa: Range | None = None
+    von_mises_utilisation: Range | None = None
